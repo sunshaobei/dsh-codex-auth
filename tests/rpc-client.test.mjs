@@ -71,6 +71,18 @@ test('two apply instances of one client module do not share authorization stores
 const flatten = tree => [tree,...(tree?.children||[]).flatMap(x=>x&&typeof x==='object'?flatten(x):[])];
 const text = tree => JSON.stringify(tree);
 
+test('settings panel identifies the extra models supplied by the local Codex catalog',async()=>{
+ let card;
+ const status={configured:true,expires:Date.now()+3600000,models:{ready:true,count:11,local:['gpt-6.3-astra']}};
+ loadClient().apply({
+  connection:{rpc:{call:async()=>({ok:true,value:{status,login:{phase:'idle'}}})}},
+  effect:()=>{}, locale:{bind:()=>key=>key==='modelsLocal'?'total {count} from cache {models}':key},
+  slots:{inject:(_name,fn)=>fn(),register:(spec,render)=>{if(spec.id==='codex-subscription')card=render();}},
+ });
+ await card.props.call('status',null);
+ assert.match(text(card.type(card.props)),/total 11 from cache gpt-6\.3-astra/);
+});
+
 test('host RPC → transport envelope → subscription panel updates success and logout',async()=>{
  const app=setup();
  await app.call('status',null);
